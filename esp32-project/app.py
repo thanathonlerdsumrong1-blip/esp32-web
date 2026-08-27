@@ -5,7 +5,7 @@ app = Flask(__name__)
 # ตัวแปรเก็บสถานะหลอดไฟปัจจุบัน (เริ่มต้นเป็น "OFF")
 current_led_status = "OFF"
 
-# โค้ดหน้าเว็บดีไซน์ต้นฉบับของคุณ
+# โค้ดหน้าเว็บตัวเดิม แต่ปรับจูน JavaScript ให้ส่งข้อมูลและอัปเดตไวขึ้น
 HTML_PAGE = """
 <!DOCTYPE html>
 <html lang="th">
@@ -144,6 +144,9 @@ HTML_PAGE = """
         }
 
         function sendControl(action) {
+            // เปลี่ยนหน้าตา UI ทันที ไม่ต้องรอรีเฟรช เพื่อความไว
+            updateUI(action);
+
             fetch('/api/control', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -173,11 +176,12 @@ HTML_PAGE = """
             }
         }
 
+        // ปรับให้ดึงค่าเช็กสถานะไวขึ้นทุกๆ 1 วินาที
         setInterval(() => {
             fetch('/api/get-status')
             .then(res => res.json())
             .then(data => { updateUI(data.status); });
-        }, 2000);
+        }, 1000);
     </script>
 </body>
 </html>
@@ -187,7 +191,6 @@ HTML_PAGE = """
 def index():
     return render_template_string(HTML_PAGE, status=current_led_status)
 
-# รองรับปุ่มกดจากหน้าเว็บ (JavaScript fetch)
 @app.route('/api/control', methods=['POST'])
 def api_control():
     global current_led_status
@@ -198,12 +201,10 @@ def api_control():
             current_led_status = action
     return jsonify({"success": True, "status": current_led_status})
 
-# รองรับหน้าเว็บเช็กสถานะแบบ Real-time
 @app.route('/api/get-status')
 def api_get_status():
     return jsonify({"status": current_led_status})
 
-# 📌 จุดสำคัญ: รองรับให้ ESP32 วิ่งมาดึงสถานะไปเปิด-ปิดไฟ
 @app.route('/status')
 def status():
     return jsonify({"status": current_led_status})
